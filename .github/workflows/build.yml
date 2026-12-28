@@ -1,0 +1,23 @@
+name: Build Card Keys
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add passwords from repository secrets
+        env:
+          WIFI_PASS: ${{ secrets.WIFI_PASS }}
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
+        run: |
+          if [ -n "$WIFI_PASS" ]; then echo "CONFIG_CARDKEYS_WIFI_PASS=\"$WIFI_PASS\"" >> sdkconfig.defaults; fi
+          if [ -n "$ADMIN_PIN" ]; then echo "CONFIG_CARDKEYS_ADMIN_PIN=\"$ADMIN_PIN\"" >> sdkconfig.defaults; fi
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3
+          target: esp32
+          command: idf.py build && cd build && esptool.py --chip esp32 merge_bin -o cardkeys-full.bin @flash_args
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cardkeys-firmware
+          path: build/cardkeys-full.bin

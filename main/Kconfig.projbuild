@@ -1,0 +1,8 @@
+menu "Card Keys"
+    config CARDKEYS_WIFI_PASS
+        string "Wi-Fi password (8 or more characters)"
+        default "change-me-wifi"
+    config CARDKEYS_ADMIN_PIN
+        string "Admin password"
+        default "change-me-admin"
+endmenu

@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Card Keys</title><style>
+body{font:16px -apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:max(env(safe-area-inset-top),16px) 16px 40px}
+h1{font-size:22px}input,button{font:inherit;box-sizing:border-box;width:100%;padding:12px;margin:5px 0;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff}
+button{background:#2563eb;border:0}button.red{background:#b91c1c}
+#msg{padding:12px;background:#1e293b;border-radius:10px;min-height:20px}
+li{display:flex;gap:10px;align-items:center;list-style:none;margin:6px 0}li span{flex:1}li button{width:auto}ul{padding:0}small{color:#94a3b8}
+</style></head><body>
+<h1>Card Keys</h1><p id="msg">Connecting...</p>
+<input id="host" placeholder="Reader address" autocapitalize="off">
+<input id="pin" type="password" placeholder="Admin password">
+<input id="name" placeholder="Name for new card" maxlength="20">
+<button id="add">Make a new card key</button>
+<button id="open">Unlock now</button>
+<button id="wipe" class="red">Wipe a card back to blank</button>
+<h3>Your cards</h3><ul id="list"></ul><small>Join the CardKeys Wi-Fi first.</small>
+<script>
+const $=id=>document.getElementById(id);
+const load=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+$('host').value=load('host')||'192.168.4.1';$('pin').value=load('pin');
+['host','pin'].forEach(k=>$(k).onchange=()=>save(k,$(k).value));
+async function api(path,data={}){
+  const r=await fetch('http://'+$('host').value.trim()+path,{method:'POST',body:new URLSearchParams({pin:$('pin').value,...data}),signal:AbortSignal.timeout(4000)});
+  const j=await r.json();if(!r.ok)throw new Error(j.msg);return j;
+}
+async function refresh(){
+  try{
+    const s=await api('/status');$('msg').textContent=s.msg;
+    $('list').replaceChildren(...s.cards.map(c=>{
+      const li=document.createElement('li'),t=document.createElement('span'),b=document.createElement('button');
+      t.textContent=c.name+' ('+c.uid+')';b.textContent='Remove';b.className='red';
+      b.onclick=()=>confirm('Remove '+c.name+'?')&&run('/remove',{uid:c.uid});
+      li.append(t,b);return li;
+    }));
+  }catch(e){$('msg').textContent=e.name==='Error'?e.message:'Cannot reach the reader'}
+}
+async function run(p,d){try{await api(p,d)}catch(e){alert(e.message)}refresh()}
+$('add').onclick=()=>run('/enroll',{name:$('name').value||'Card'});
+$('open').onclick=()=>run('/unlock');
+$('wipe').onclick=()=>run('/wipe');
+(async function loop(){await refresh();setTimeout(loop,1500)})();
+</script></body></html>
